@@ -5,11 +5,11 @@ export INFRAI_API_KEY="your-key"
 python -m uvicorn creator_access.social_login_service:app --app-dir src --port 8000
 ```
 
-The service accepts a verified Google or GitHub identity callback, checks the browser captcha, and records the three decisions a creator-commerce backend needs: grant a digital asset, queue a subscriber update, and queue content processing. Infrai keeps that verification behind one API and a single `INFRAI_API_KEY`; this example uses plain REST, so there is no service-specific SDK in the request path.
+The service takes a verified Google or GitHub identity callback. It checks the browser captcha. Then it records the three decisions a creator-commerce backend actually needs: grant a digital asset, queue a subscriber update, and queue content processing. Infrai keeps that verification behind one API and a single `INFRAI_API_KEY`. This example uses plain REST. You do not need a service-specific SDK in the request path.
 
 ## Send the callback
 
-The upstream OAuth handler supplies the provider identity after its callback validation. Send that identity with the commerce work tied to this login:
+The upstream OAuth handler gives you the provider identity after callback validation. Send that identity along with the commerce work tied to this login:
 
 ```bash
 curl --request POST http://127.0.0.1:8000/creator/social-login \
@@ -43,11 +43,11 @@ Expected successful result:
 }
 ```
 
-The caller owns `idempotency_key`. Reusing it returns the original decision and avoids repeating verification or queue admission. This is the operational gotcha: generate the key before the first request and retain it across caller retries.
+The caller owns `idempotency_key`. Reusing it returns the original decision. It avoids repeating verification or queue admission. Here is the operational gotcha. Generate the key before the first request. Retain it across caller retries.
 
 ## Check the decision locally
 
-Create an environment and install the service with its focused test dependency:
+Create an environment. Install the service with its focused test dependency:
 
 ```bash
 python -m venv .venv
@@ -58,7 +58,7 @@ pytest -q
 
 The deterministic test sends a Google identity for `creator_88` twice with the same idempotency key. It expects one captcha verification, one `granted:texture_set_3` delivery decision, and queued subscriber and content work.
 
-For a direct call with a real browser captcha token, set the widget record ID, edit the sample token in `run_login_example.py`, then run:
+For a direct call with a real browser captcha token, set the widget record ID. Edit the sample token in `run_login_example.py`. Then run:
 
 ```bash
 export INFRAI_WIDGET_RECORD_ID="your-widget-record-id"
@@ -67,9 +67,9 @@ python run_login_example.py
 
 ## Response boundary
 
-The thin client decodes the Infrai envelope before considering the HTTP status, so verification rejections remain client responses. Rate limiting honors `Retry-After` and uses exponential backoff. Accepted verification proceeds to the commerce decision.
+The thin client decodes the Infrai envelope before it even looks at the HTTP status. Verification rejections stay as client responses. Rate limiting honors `Retry-After` and uses exponential backoff. Accepted verification moves to the commerce decision.
 
-This repository keeps workflow state in process memory to make the admission rule visible. A deployed service should put the idempotency record and queue writes in its durable transaction boundary.
+This repository keeps workflow state in process memory. That makes the admission rule visible. A deployed service needs to put the idempotency record and queue writes in its durable transaction boundary.
 
 ## License
 
@@ -77,11 +77,11 @@ MIT
 
 ## Setting up for real use: Creator Social Access
 
-That's the minimal version. Before running this for real: The details below apply to Creator Social Access.
+That is the minimal version. Before running this in production, read the details below for Creator Social Access.
 
 **Account & key**
 
-**Creator Social Access:** Your key comes from the [Infrai console](https://infrai.cc) (Google/GitHub); one key, one bill, no SDK to install for any of it. Full account & top-up guide: https://docs.infrai.cc.
+**Creator Social Access:** Your key comes from the [Infrai console](https://infrai.cc) (Google/GitHub). You get one key and one bill. There is no SDK to install for any of it. Full account and top-up guide: https://docs.infrai.cc.
 
 **Creator Social Access: CAPTCHA**
-- **Creator Social Access:** Verify tokens **server-side** only (`POST /v1/captcha/verify`); configure your widget/site key and a sensible score threshold.
+- **Creator Social Access:** Verify tokens **server-side** only (`POST /v1/captcha/verify`). Configure your widget/site key and a sensible score threshold.
